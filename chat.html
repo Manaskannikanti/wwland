@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat — Workwise.AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;700&family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        /* ════════════════════════════
+       CHAT PAGE SPECIFIC STYLES
+    ════════════════════════════ */
+        body {
+            background: #FFFFFF;
+            overflow: hidden;
+            /* standard app feel */
+        }
+
+        /* ── Layout Grid ── */
+        .chat-layout {
+            display: flex;
+            height: calc(100vh - 70px);
+            /* minus header */
+            margin-top: 70px;
+        }
+
+        /* ── Icon Sidebar (Left, 85px) ── */
+        /* Reuse from style.css / other pages, assuming basic sidebar class exists or is consistent */
+        .icon-sidebar {
+            width: 85px;
+            flex-shrink: 0;
+            background: #FFFFFF;
+            border-right: 1px solid #E5E7EB;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 0;
+            z-index: 20;
+        }
+
+        /* ── Recent Sidebar (Secondary, 320px) ── */
+        .recent-sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background: #F8FAFC;
+            border-right: 1px solid #E2E8F0;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        .recent-header {
+            padding: 24px 24px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .recent-title {
+            font-family: 'Arimo', sans-serif;
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: #64748B;
+        }
+
+        .recent-filter-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748B;
+        }
+
+        .recent-filter-btn:hover {
+            background: #E2E8F0;
+        }
+
+        .recent-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 0 16px 24px;
+        }
+
+        /* Recent Card */
+        .r-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            /* Default border */
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+            border-radius: 14px;
+            padding: 12px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all .2s;
+        }
+
+        .r-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, .05);
+        }
+
+        /* Live card styling override */
+        .r-card.live-active {
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .r-card.live-active::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 4px;
+            background: #6366F1;
+        }
+
+        /* Top Row: Badge + Time */
+        .r-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 6px;
+        }
+
+        .r-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Arimo', sans-serif;
+            font-size: 10px;
+            font-weight: 400;
+            line-height: 15px;
+        }
+
+        .r-badge.live {
+            background: #DCFCE7;
+            color: #008236;
+        }
+
+        .r-badge.review {
+            background: #FEF3C6;
+            color: #BB4D00;
+        }
+
+        .r-badge.draft {
+            background: #F1F5F9;
+            color: #45556C;
+        }
+
+        .r-badge.completed {
+            background: #DBEAFE;
+            color: #1447E6;
+        }
+
+        .r-time {
+            font-family: 'Arimo';
+            font-size: 10px;
+            color: #64748B;
+        }
+
+        .r-title {
+            font-family: 'Arimo';
+            font-weight: 700;
+            font-size: 14px;
+            line-height: 20px;
+            color: #0F172A;
+            margin-bottom: 4px;
+        }
+
+        .r-desc {
+            font-family: 'Arimo';
+            font-weight: 400;
+            font-size: 12px;
+            line-height: 16px;
+            color: #64748B;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ── Main Content Area ── */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            /* Fix top clipping */
+            padding-top: 80px;
+            padding-bottom: 40px;
+            position: relative;
+            background: #FFFFFF;
+            overflow-y: auto;
+            /* Enable scrolling */
+            min-height: 0;
+            /* Flexbox scroll fix */
+            /* Add slight fade in animation */
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .empty-state {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .es-title {
+            font-family: 'Arimo', sans-serif;
+            font-weight: 700;
+            font-size: 48px;
+            line-height: 60px;
+            letter-spacing: -1.2px;
+            color: #0F172A;
+            margin-bottom: 16px;
+            max-width: 600px;
+        }
+
+        .es-sub {
+            font-family: 'Arimo', sans-serif;
+            font-weight: 400;
+            font-size: 18px;
+            line-height: 28px;
+            color: #64748B;
+            margin-bottom: 48px;
+            max-width: 580px;
+        }
+
+        /* Large Input Box */
+        .large-input {
+            width: 768px;
+            max-width: 90%;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow:
+                0 20px 40px -10px rgba(0, 0, 0, 0.08),
+                0 10px 10px -5px rgba(0, 0, 0, 0.04),
+                inset 0 1px 16px rgba(0, 0, 0, 0.02);
+            border-radius: 28px;
+            padding: 16px 16px 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 32px;
+            transition: box-shadow .2s;
+        }
+
+        .large-input:focus-within {
+            box-shadow:
+                0 25px 50px -12px rgba(91, 19, 236, 0.15),
+                0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            border-color: rgba(91, 19, 236, 0.3);
+        }
+
+        .li-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100px;
+            /* tall input */
+            justify-content: space-between;
+        }
+
+        .li-field {
+            width: 100%;
+            border: none;
+            outline: none;
+            font-family: 'SF Pro', sans-serif;
+            /* fallback */
+            font-weight: 500;
+            font-size: 20px;
+            color: #0F172B;
+            background: transparent;
+            margin-top: 8px;
+        }
+
+        .li-field::placeholder {
+            color: #90A1B9;
+        }
+
+        .li-actions {
+            display: flex;
+            gap: 16px;
+        }
+
+        .li-tool-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #155DFC;
+            padding: 0;
+            transition: transform .15s;
+        }
+
+        .li-tool-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .li-tool-btn svg {
+            width: 24px;
+            height: 24px;
+            stroke-width: 1.5;
+        }
+
+        .li-send {
+            width: 64px;
+            height: 114px;
+            margin-top: -17px;
+            margin-bottom: -17px;
+            margin-right: -16px;
+            /* pull to fill right */
+            border-radius: 20px;
+            background: #5B13EC;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0px 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transition: opacity .2s, transform .1s;
+        }
+
+        .li-send:hover {
+            opacity: 0.9;
+            transform: scale(1.02);
+        }
+
+        .li-send svg {
+            color: #fff;
+            width: 32px;
+            height: 32px;
+        }
+
+        /* Snowflake Banner */
+        .snowflake-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 768px;
+            max-width: 90%;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 12px 20px;
+            margin-bottom: 40px;
+        }
+
+        .sb-text {
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            color: #475569;
+            font-weight: 500;
+        }
+
+        .sb-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #0EA5E9;
+            /* Snowflake blue */
+            cursor: pointer;
+            transition: background .15s;
+        }
+
+        .sb-btn:hover {
+            background: #F1F5F9;
+        }
+
+        /* Actions Row */
+        .actions-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 60px;
+        }
+
+        .action-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            border-radius: 99px;
+            padding: 10px 20px;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 500;
+            font-size: 14px;
+            color: #5F566B;
+            cursor: pointer;
+            transition: all .15s;
+        }
+
+        .action-pill:hover {
+            border-color: #CBD5E1;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .action-icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Footer Text */
+        .chat-footer {
+            font-family: 'Manrope', sans-serif;
+            font-size: 12px;
+            color: #99A1AF;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: auto;
+            padding-bottom: 20px;
+        }
+
+        .cf-icon {
+            color: #8A2CE2;
+        }
+
+        /* ── Chat Feed ── */
+        .chat-feed-view {
+            display: none;
+            width: 100%;
+            max-width: 1000px;
+            padding: 40px;
+            flex-direction: column;
+            gap: 40px;
+        }
+
+        /* Orchestrator */
+        .orch-view {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 400px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .orch-active-pill {
+            background: #F3E8FF;
+            color: #8200DB;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 24px;
+            letter-spacing: 1px;
+        }
+
+        .orch-title {
+            font-size: 32px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            color: #101828;
+            margin-bottom: 12px;
+        }
+
+        .orch-sub {
+            color: #64748B;
+            font-size: 16px;
+            max-width: 500px;
+            line-height: 1.5;
+            margin-bottom: 40px;
+        }
+
+        .orch-avatars {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .orch-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            object-fit: cover;
+        }
+
+        /* Response View */
+        .response-view {
+            display: none;
+            /* Flex when active */
+            flex-direction: column;
+            gap: 24px;
+            width: 100%;
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* User Message */
+        .user-msg-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .user-msg-bubble {
+            background: #F3E8FF;
+            color: #374151;
+            padding: 16px 24px;
+            border-radius: 20px 20px 4px 20px;
+            font-size: 15px;
+            font-weight: 500;
+            max-width: 60%;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .user-avatar-small {
+            width: 32px;
+            height: 32px;
+            background: #E2E8F0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        /* Job Card */
+        .job-card {
+            background: #fff;
+            border: 1px solid #E5E7EB;
+            border-radius: 16px;
+            padding: 0;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .jc-header {
+            padding: 24px;
+            border-bottom: 1px solid #F3F4F6;
+        }
+
+        .jc-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+
+        .jc-meta {
+            display: flex;
+            gap: 8px;
+            font-size: 13px;
+            color: #64748B;
+            align-items: center;
+        }
+
+        .jc-body {
+            padding: 24px;
+            color: #4B5563;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* Competencies */
+        .jc-competencies {
+            padding: 0 24px 24px;
+        }
+
+        .jc-comp-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 12px;
+        }
+
+        .jc-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .tag.purple {
+            background: #F3E8FF;
+            color: #8200DB;
+        }
+
+        .tag.blue {
+            background: #DBEAFE;
+            color: #1447E6;
+        }
+
+        .tag.green {
+            background: #DCFCE7;
+            color: #008236;
+        }
+
+        .tag.orange {
+            background: #FEF3C6;
+            color: #B45309;
+        }
+
+        /* Action Cards */
+        .action-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .ac-card {
+            background: #fff;
+            border: 1px solid #E5E7EB;
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            height: 100%;
+        }
+
+        .ac-card:hover {
+            border-color: #CBD5E1;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .ac-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ac-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1E293B;
+        }
+
+        .ac-desc {
+            font-size: 11px;
+            color: #64748B;
+            line-height: 1.4;
+        }
+
+        /* Sticky Input */
+        .sticky-input-container {
+            position: sticky;
+            bottom: 20px;
+            margin-top: auto;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .sticky-input {
+            width: 100%;
+            max-width: 800px;
+            background: #fff;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            padding: 8px 8px 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .si-field {
+            border: none;
+            outline: none;
+            flex: 1;
+            font-size: 14px;
+            color: #1E293B;
+        }
+
+        .si-send {
+            width: 32px;
+            height: 32px;
+            background: #7C3AED;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            cursor: pointer;
+            color: #fff;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="header"
+        style="position:fixed; top:0; left:0; width:100%; border-bottom:1px solid #E5E7EB; z-index:50;">
+        <div class="logo-container"> <!-- Using existing classes from style.css -->
+            <a href="index.html" style="text-decoration:none; display:flex; gap:10px; align-items:center;">
+                <div class="logo-icon" style="position:relative; width:32px; height:32px;">
+                    <div
+                        style="position:absolute; top:0; left:0; width:12px; height:12px; border:4px solid #F0B100; border-right:none; border-bottom:none; border-radius:8px 0 0 0;">
+                    </div>
+                    <div
+                        style="position:absolute; top:0; right:0; width:14px; height:14px; background:#0072CE; border-radius:0 8px 0 6px;">
+                    </div>
+                    <div
+                        style="position:absolute; bottom:0; left:0; width:12px; height:12px; border:4px solid #FB2C36; border-top:none; border-right:none; border-radius:0 0 0 8px;">
+                    </div>
+                    <div
+                        style="position:absolute; bottom:0; right:0; width:12px; height:12px; border:4px solid #00A63E; border-top:none; border-left:none; border-radius:0 0 8px 0;">
+                    </div>
+                </div>
+                <span class="logo-text"
+                    style="color:#1D2939; font-family:'Arimo'; font-weight:700; font-size:24px;">entomo</span>
+            </a>
+        </div>
+        <div class="header-right">
+            <button class="icon-btn" aria-label="Notifications">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+            </button>
+            <button class="icon-btn" aria-label="Settings">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path
+                        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+                    </path>
+                </svg>
+            </button>
+            <div class="user-profile">
+                <div class="avatar"
+                    style="background:#E2E8F0; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700;">
+                    PA</div>
+                <div class="user-info">
+                    <span class="user-name">Perform Admin</span>
+                    <span class="user-role">Designation not assign...</span>
+                </div>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </div>
+        </div>
+    </header>
+
+    <div class="chat-layout">
+
+        <!-- 1. ICON SIDEBAR (85px) -->
+        <nav class="icon-sidebar">
+            <div style="display:flex; flex-direction:column; gap:4px; width:100%; align-items:center;">
+                <button class="nav-btn" onclick="location.href='index.html'" aria-label="Home"
+                    style="width:48px; height:48px; border-radius:14px; border:none; background:transparent; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                </button>
+                <!-- Active Chart Icon -->
+                <button class="nav-btn active" aria-label="Analytics"
+                    style="width:48px; height:48px; border-radius:14px; border:none; background:#F3F4F6; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+                    <!-- Using the specific active chart icon from mockup: lines -->
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                </button>
+                <button class="nav-btn" aria-label="Share"
+                    style="width:48px; height:48px; border-radius:14px; border:none; background:transparent; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                </button>
+                <button class="nav-btn" aria-label="Security"
+                    style="width:48px; height:48px; border-radius:14px; border:none; background:transparent; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div
+                style="margin-top:auto; display:flex; flex-direction:column; gap:8px; width:100%; align-items:center; padding-bottom:16px;">
+                <button class="nav-btn" aria-label="Workwise"
+                    style="width:48px; height:48px; display:flex; align-items:center; justify-content:center; background:none; border:none;">
+                    <img src="workwise-logo.svg" width="32" height="32" alt="W" />
+                </button>
+            </div>
+        </nav>
+
+        <!-- 2. RECENT ACTIVITY SIDEBAR (320px) -->
+        <aside class="recent-sidebar">
+            <div class="recent-header">
+                <span class="recent-title">Recent Intelligence Briefs</span>
+                <button class="recent-filter-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="recent-list">
+
+                <!-- #1 Live Updated -->
+                <div class="r-card live-active">
+                    <div class="r-top">
+                        <span class="r-badge live">Live Updated</span>
+                        <span class="r-time">2m ago</span>
+                    </div>
+                    <div class="r-title">Q3 Retention Forecast – Engineering</div>
+                    <div class="r-desc">Analyzing flight risk for senior backend...</div>
+                </div>
+
+                <!-- #2 In Review -->
+                <div class="r-card">
+                    <div class="r-top">
+                        <span class="r-badge review">In Review</span>
+                        <span class="r-time">4h ago</span>
+                    </div>
+                    <div class="r-title">Global Attrition Trend Overview</div>
+                    <div class="r-desc">Cross-referencing APAC vs EMEA exits...</div>
+                </div>
+
+                <!-- #3 Draft -->
+                <div class="r-card">
+                    <div class="r-top">
+                        <span class="r-badge draft">Draft</span>
+                        <span class="r-time">Yesterday</span>
+                    </div>
+                    <div class="r-title">Executive Comp Benchmarking</div>
+                    <div class="r-desc">Preliminary analysis of Series D peers...</div>
+                </div>
+
+                <!-- #4 Completed -->
+                <div class="r-card" style="opacity:0.8;">
+                    <div class="r-top">
+                        <span class="r-badge completed">Completed</span>
+                        <span class="r-time">Oct 24</span>
+                    </div>
+                    <div class="r-title">Q4 Hiring Plan Audit</div>
+                    <div class="r-desc">Budget alignment verification...</div>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- 3. MAIN CONTENT -->
+        <main class="main-container">
+
+            <div id="empty-state-view" class="empty-state">
+                <h1 class="es-title">What strategic insight<br>do you need today?</h1>
+                <p class="es-sub">Orchestrate workforce planning, analyze market trends, or generate executive summaries
+                    with the help of specialized AI agents.</p>
+
+                <!-- Input Box -->
+                <div class="large-input">
+                    <div class="li-box">
+                        <input type="text" class="li-field" placeholder="Ask Workwise.AI" />
+                        <div class="li-actions">
+                            <button class="li-tool-btn" title="Attach">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path
+                                        d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                                </svg>
+                            </button>
+                            <button class="li-tool-btn" title="Voice">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                                    <line x1="12" y1="19" x2="12" y2="23" />
+                                    <line x1="8" y1="23" x2="16" y2="23" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="li-send">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13" />
+                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Snowflake Context Banner -->
+                <div class="snowflake-banner">
+                    <span class="sb-text">Execute using live enterprise data in Snowflake</span>
+                    <button class="sb-btn">
+                        Continue in Snowflake
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14" />
+                            <path d="M12 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Action Pills -->
+                <div class="actions-row">
+                    <div class="action-pill">
+                        <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="#8A2CE2" stroke-width="2">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                        </svg>
+                        Create job description
+                    </div>
+                    <div class="action-pill">
+                        <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="#00BC7D" stroke-width="2">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                        </svg>
+                        Analyze talent market
+                    </div>
+                    <div class="action-pill">
+                        <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="#00B8DB" stroke-width="2">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                            <polyline points="22,6 12,13 2,6" />
+                        </svg>
+                        Draft outreach email
+                    </div>
+                    <div class="action-pill">
+                        <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="#FF6900" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
+                        </svg>
+                        Schedule interviews
+                    </div>
+                </div>
+
+                <div class="chat-footer">
+                    <svg class="cf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2a10 10 0 1 0 10 10 10 10 0 0 0-10-10z" />
+                        <path d="M12 16v-4" />
+                        <path d="M12 8h.01" />
+                    </svg>
+                    Multi-agent intelligence enabled • Pro workspace
+                </div>
+            </div>
+
+            <div id="chat-feed-view" class="chat-feed-view">
+                <div id="orch-view" class="orch-view">
+                    <div class="orch-active-pill">● Orchestration Active</div>
+                    <h2 class="orch-title">Assembling your AI agent team</h2>
+                    <p class="orch-sub">We are configuring specialized agents based on your project
+                        requirements.<br>Cross-referencing capabilities for optimal collaboration.</p>
+                    <div class="orch-avatars">
+                        <img src="Insight360.png" class="orch-avatar">
+                        <div style="width:40px; height:2px; background:#E2E8F0; position:relative;"></div>
+                        <img src="agent-convocraft.png" class="orch-avatar">
+                        <div style="width:40px; height:2px; background:#E2E8F0; position:relative;"></div>
+                        <img src="pulse 360.png" class="orch-avatar">
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; color:#64748B; font-size:14px;">
+                        <div class="spinner"
+                            style="width:20px; height:20px; border:2px solid #E2E8F0; border-top-color:#8200DB; border-radius:50%; animation:spin 1s linear infinite;">
+                        </div>
+                        Sharing insights between agents...
+                    </div>
+                </div>
+
+                <div id="response-view" class="response-view">
+                    <!-- User Msg -->
+                    <div class="user-msg-row">
+                        <div class="user-msg-bubble">
+                            Create a comprehensive role definition for a Senior Backend Engineer in the Payments team,
+                            focusing on high concurrency systems and Python/Go experience.
+                        </div>
+                        <div class="user-avatar-small">PA</div>
+                    </div>
+
+                    <!-- Agent Response -->
+                    <div class="job-card">
+                        <div class="jc-header">
+                            <div
+                                style="margin-bottom:8px; font-size:12px; color:#64748B; display:flex; justify-content:space-between;">
+                                <span>JOB DESCRIPTION</span>
+                                <div style="display:flex; gap:8px;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B">
+                                        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                                        <polyline points="16 6 12 2 8 6" />
+                                        <line x1="12" y1="2" x2="12" y2="15" />
+                                    </svg>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B">
+                                        <circle cx="12" cy="12" r="1" />
+                                        <circle cx="19" cy="12" r="1" />
+                                        <circle cx="5" cy="12" r="1" />
+                                    </svg>
+                                </div>
+                            </div>
+                            <h3 class="jc-title">Senior Back-end Engineer - Payments</h3>
+                            <div class="jc-meta">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                    <circle cx="12" cy="10" r="3"></circle>
+                                </svg>
+                                Remote / HYBRID
+                                <span style="margin:0 4px">•</span>
+                                $160k - $220k
+                                <span style="margin:0 4px">•</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                                Full-Time
+                            </div>
+                        </div>
+
+                        <div class="jc-body">
+                            <p style="margin-bottom:16px;">A senior-level back-end engineering role focused on designing
+                                and building high-throughput payment systems. This position requires deep expertise in
+                                distributed systems, concurrency, and financial system architecture.</p>
+                            <p>You will work closely with the platform team to ensure 99.999% availability and handle
+                                peak transaction loads.</p>
+                        </div>
+
+                        <div class="jc-competencies">
+                            <div class="jc-comp-title">Key Competencies Required</div>
+                            <div class="jc-tags">
+                                <span class="tag purple">• Go/Python</span>
+                                <span class="tag purple">• High Concurrency</span>
+                                <span class="tag blue">• Distributed Systems</span>
+                                <span class="tag blue">• System Design</span>
+                                <span class="tag green">• Mentorship</span>
+                            </div>
+                        </div>
+
+                        <div style="padding:16px 24px; border-top:1px solid #F3F4F6; background:#fff;">
+                            <div class="jc-comp-title"
+                                style="display:flex; gap:8px; align-items:center; color:#8A2CE2;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                                </svg>
+                                Suggested next steps
+                            </div>
+                            <div class="action-cards-grid">
+                                <div class="ac-card">
+                                    <div class="ac-icon" style="background:#FFF7ED;"><svg width="18" height="18"
+                                            viewBox="0 0 24 24" fill="none" stroke="#FF6900" stroke-width="2">
+                                            <circle cx="12" cy="12" r="10" />
+                                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                                            <line x1="12" y1="17" x2="12" y2="17" />
+                                        </svg></div>
+                                    <div class="ac-title">Interview Questions</div>
+                                    <div class="ac-desc">Generate tailored screening questions...</div>
+                                </div>
+                                <div class="ac-card">
+                                    <div class="ac-icon" style="background:#F0FDF4;"><svg width="18" height="18"
+                                            viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2">
+                                            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                                        </svg></div>
+                                    <div class="ac-title">Compensation</div>
+                                    <div class="ac-desc">See salary ranges for this market...</div>
+                                </div>
+                                <div class="ac-card">
+                                    <div class="ac-icon" style="background:#EFF6FF;"><svg width="18" height="18"
+                                            viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">
+                                            <path
+                                                d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                            <polyline points="22,6 12,13 2,6" />
+                                        </svg></div>
+                                    <div class="ac-title">Outreach Emails</div>
+                                    <div class="ac-desc">Draft personalized emails for candidates...</div>
+                                </div>
+                                <div class="ac-card">
+                                    <div class="ac-icon" style="background:#FAF5FF;"><svg width="18" height="18"
+                                            viewBox="0 0 24 24" fill="none" stroke="#9333EA" stroke-width="2">
+                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                        </svg></div>
+                                    <div class="ac-title">Role Refinement</div>
+                                    <div class="ac-desc">Iterate on wording and alignment...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sticky Input Logic: Positioned at bottom of chat feed view -->
+                <div class="sticky-input-container">
+                    <div class="sticky-input">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                        <input type="text" class="si-field"
+                            placeholder="Refine this role, activate another agent, or ask a question...">
+                        <button class="si-send">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+                                <line x1="22" y1="2" x2="11" y2="13" />
+                                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                const sendBtn = document.querySelector('.li-send');
+                const emptyState = document.getElementById('empty-state-view');
+                const chatFeed = document.getElementById('chat-feed-view');
+                const orchView = document.getElementById('orch-view');
+                const responseView = document.getElementById('response-view');
+                const mainContainer = document.querySelector('.main-container');
+
+                sendBtn.addEventListener('click', () => {
+                    // 1. Hide Empty State
+                    emptyState.style.display = 'none';
+
+                    // 2. Show Chat Feed
+                    chatFeed.style.display = 'flex';
+
+                    // 3. Show Orchestrator
+                    orchView.style.display = 'flex';
+
+                    // 4. Wait 3 seconds
+                    setTimeout(() => {
+                        orchView.style.display = 'none';
+                        responseView.style.display = 'flex';
+                    }, 2500);
+                });
+            </script>
+        </main>
+
+    </div>
+
+</body>
+
+</html>
